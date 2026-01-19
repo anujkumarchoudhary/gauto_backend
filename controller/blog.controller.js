@@ -4,40 +4,39 @@ export const createBlog = async (req, res) => {
   try {
     const { title, description } = req.body;
 
-    if (!title || !description) {
-      return res.status(400).json({
-        status: "error",
-        message: "Title and description are required",
-      });
-    }
-
     let parsedDescription;
     try {
       parsedDescription = JSON.parse(description);
-    } catch (err) {
+    } catch {
       return res.status(400).json({
         status: "error",
-        message: "Description must be valid JSON",
+        message: "Invalid description JSON",
       });
     }
 
-    const existingBlog = await Blog.findOne({ title });
-    if (existingBlog) {
-      return res.status(409).json({
-        status: "error",
-        message: "This blog already exists!",
-      });
-    }
+    const sectionImages = req.files?.sectionImages || [];
+    let imageIndex = 0;
+
+    const updatedDescription = parsedDescription.map((item) => {
+      if (item.hasImage) {
+        const image = sectionImages[imageIndex]?.path || null;
+        imageIndex++;
+
+        return {
+          heading: item.heading,
+          description: item.description,
+          image,
+        };
+      }
+
+      return {
+        heading: item.heading,
+        description: item.description,
+        image: null,
+      };
+    });
 
     const blogImage = req.files?.image?.[0]?.path || null;
-    const sectionImages = req.files?.sectionImages || [];
-    console.log("sectionImages", sectionImages);
-
-    const updatedDescription = parsedDescription.map((item, index) => ({
-      heading: item.heading,
-      description: item.description,
-      image: sectionImages[index]?.path || null,
-    }));
 
     const newBlog = new Blog({
       title,
