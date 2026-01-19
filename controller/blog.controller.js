@@ -1,33 +1,63 @@
 import Blog from "../model/blog.model.js";
 
 export const createBlog = async (req, res) => {
-  const data = req.body || {};
-  const { title } = data;
-
   try {
-    const blog = await Blog.findOne({ title });
-    if (blog) {
-      return res.status(409).json({
+    const { title, description } = req.body;
+
+    if (!title || !description) {
+      return res.status(400).json({
         status: "error",
-        message: "This blog already exit!",
-        data: blog,
+        message: "Title and description are required",
       });
     }
-    const imageUrl = req.file ? req.file.path : null;
+
+    let parsedDescription;
+    try {
+      parsedDescription = JSON.parse(description);
+    } catch (err) {
+      return res.status(400).json({
+        status: "error",
+        message: "Description must be valid JSON",
+      });
+    }
+
+    const existingBlog = await Blog.findOne({ title });
+    if (existingBlog) {
+      return res.status(409).json({
+        status: "error",
+        message: "This blog already exists!",
+      });
+    }
+
+    const blogImage = req.files?.image?.[0]?.path || null;
+    const sectionImages = req.files?.sectionImages || [];
+    console.log("sectionImages", sectionImages);
+
+    const updatedDescription = parsedDescription.map((item, index) => ({
+      heading: item.heading,
+      description: item.description,
+      image: sectionImages[index]?.path || null,
+    }));
 
     const newBlog = new Blog({
       title,
-      ...data,
-      image: imageUrl,
+      image: blogImage,
+      description: updatedDescription,
     });
+
     await newBlog.save();
+
     return res.status(201).json({
       status: "success",
       message: "Blog created successfully!",
       data: newBlog,
     });
   } catch (error) {
-    console.log("Error", error);
+    console.error(error);
+    return res.status(500).json({
+      status: "error",
+      message: error.message,
+    });
   }
 };
 
@@ -86,7 +116,7 @@ export const updateBlog = async (req, res) => {
         ...data,
         image: imageUrl,
       },
-      { new: true }
+      { new: true },
     );
     return res.status(200).json({
       status: "success",

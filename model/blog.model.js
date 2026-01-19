@@ -1,18 +1,51 @@
-import mongoose, { Mongoose, Schema } from "mongoose";
+import mongoose, { Schema } from "mongoose";
 
-const schema = new Schema(
+const descriptionSchema = new Schema(
   {
-    image: { type: String, required: false },
-    title: { type: String, required: false },
-    description: { type: String, required: false },
-    comments: { type: String, required: false },
+    heading: {
+      type: String,
+      required: true,
+    },
+    image: {
+      type: String,
+      required: false,
+    },
+    description: {
+      type: String,
+      required: true,
+    },
+  },
+  { _id: false },
+);
+
+const blogSchema = new Schema(
+  {
+    image: {
+      type: String,
+    },
+
+    title: {
+      type: String,
+      required: true,
+      unique: true,
+    },
+
+    // 🔥 THIS IS THE FIX
+    description: {
+      type: [descriptionSchema], // ARRAY OF OBJECTS
+      required: true,
+    },
+
+    comments: {
+      type: String,
+    },
+
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      required: true,
       ref: "User",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-export default mongoose.model("Blog", schema);
+export default mongoose.model("Blog", blogSchema);
